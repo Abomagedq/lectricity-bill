@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة فاتورة الكهرباء</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0f1e;
+    --card: #111827;
+    --card2: #161f30;
+    --border: #1e2d45;
+    --accent: #f59e0b;
+    --accent2: #fbbf24;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --danger: #ef4444;
+  }
+
+  body {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(245,158,11,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 80% 80%, rgba(59,130,246,0.08) 0%, transparent 50%);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .icon-wrap {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, #f59e0b22, #fbbf2411);
+    border: 1px solid #f59e0b44;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 0 40px #f59e0b22;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #000000;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.2s; }
+
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to left, transparent, var(--border));
+  }
+
+  .field {
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 1.1rem;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    direction: ltr;
+    text-align: right;
+  }
+
+  input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.15);
+  }
+
+  input[type="number"]::placeholder { color: #374151; }
+
+  .consumption-display {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+  }
+
+  .consumption-label { font-size: 0.82rem; color: var(--muted); }
+
+  .consumption-value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--blue);
+    direction: ltr;
+  }
+
+  .consumption-value span { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-right: 4px; }
+
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0a0f1e;
+    border: none;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s;
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(245,158,11,0.35);
+  }
+
+  .btn:active { transform: translateY(0); }
+
+  /* Result */
+  #result {
+    display: none;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--blue), var(--green));
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid #1a2535;
+    font-size: 0.88rem;
+  }
+
+  .breakdown-row:last-of-type { border-bottom: none; }
+
+  .row-label { color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .row-label .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+  .row-value { font-weight: 600; direction: ltr; }
+
+  .total-section {
+    background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.05));
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .total-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+  }
+
+  .total-amount {
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    direction: ltr;
+    line-height: 1;
+  }
+
+  .total-currency {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .error-msg {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    margin-top: 12px;
+    display: none;
+    text-align: center;
+  }
+
+  .reset-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(16,185,129,0.15);
+    color: var(--green);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div class="icon-wrap">⚡</div>
+    <h1>حاسبة فاتورة الكهرباء</h1>
+    <p class="subtitle">أدخل القراءتين لحساب الفاتورة تلقائياً</p>
+    <p style="font-size:0.75rem; color:#64748b; margin-top:8px; letter-spacing:0.5px;">© AboLama — جميع الحقوق محفوظة</p>
+  </div>
+
+  <div class="card" id="inputCard">
+    <div class="card-title">📊 بيانات العداد</div>
+
+    <div class="field">
+      <label>القراءة السابقة (كيلوواط/ساعة)</label>
+      <input type="number" id="prev" placeholder="0" min="0" oninput="calcConsumption()">
+    </div>
+
+    <div class="field">
+      <label>القراءة الحالية (كيلوواط/ساعة)</label>
+      <input type="number" id="curr" placeholder="0" min="0" oninput="calcConsumption()">
+    </div>
+
+    <div class="consumption-display">
+      <span class="consumption-label">الاستهلاك</span>
+      <span class="consumption-value" id="consumptionDisplay">
+        <span>كيلوواط</span>0
+      </span>
+    </div>
+
+    <div class="error-msg" id="errorMsg">⚠️ القراءة الحالية يجب أن تكون أكبر من أو تساوي القراءة السابقة</div>
+
+    <br>
+    <button class="btn" onclick="calculate()">احسب الفاتورة ←</button>
+  </div>
+
+  <div id="result">
+    <div class="result-card">
+      <div class="card-title">🧾 تفاصيل الفاتورة</div>
+
+      <div class="breakdown-row">
+        <span class="row-label">
+          <span class="dot" style="background:#3b82f6"></span>
+          الاستهلاك
+        </span>
+        <span class="row-value" id="r_cons" style="color:#3b82f6">—</span>
+      </div>
+
+      <div class="breakdown-row">
+        <span class="row-label">
+          <span class="dot" style="background:#a78bfa"></span>
+          تكلفة الاستهلاك (× 18 هللة)
+        </span>
+        <span class="row-value" id="r_usage" style="color:#a78bfa">—</span>
+      </div>
+
+      <div class="breakdown-row">
+        <span class="row-label">
+          <span class="dot" style="background:#fb923c"></span>
+          رسوم العداد
+        </span>
+        <span class="row-value" id="r_meter" style="color:#fb923c">—</span>
+      </div>
+
+      <div class="breakdown-row">
+        <span class="row-label">
+          <span class="dot" style="background:#94a3b8"></span>
+          المجموع قبل الضريبة
+        </span>
+        <span class="row-value" id="r_pretax" style="color:#94a3b8">—</span>
+      </div>
+
+      <div class="breakdown-row">
+        <span class="row-label">
+          <span class="dot" style="background:#f87171"></span>
+          ضريبة القيمة المضافة (15%)
+        </span>
+        <span class="row-value" id="r_vat" style="color:#f87171">—</span>
+      </div>
+
+      <div class="total-section">
+        <div class="total-label">إجمالي المبلغ المستحق</div>
+        <div class="total-amount" id="r_total">0.00</div>
+        <div class="total-currency">ريال سعودي</div>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="reset()">↩ إعادة الحساب</button>
+  </div>
+
+</div>
+
+<script>
+  function calcConsumption() {
+    const prev = parseFloat(document.getElementById('prev').value) || 0;
+    const curr = parseFloat(document.getElementById('curr').value) || 0;
+    const diff = curr - prev;
+    const display = document.getElementById('consumptionDisplay');
+    const err = document.getElementById('errorMsg');
+
+    if (curr > 0 && prev > 0 && diff < 0) {
+      err.style.display = 'block';
+      display.innerHTML = `<span>كيلوواط</span><span style="color:#ef4444">خطأ</span>`;
+    } else {
+      err.style.display = 'none';
+      display.innerHTML = `<span>كيلوواط</span>${Math.max(0, diff).toLocaleString('ar-SA')}`;
+    }
+  }
+
+  function fmt(n) {
+    return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ر.س';
+  }
+
+  function calculate() {
+    const prev = parseFloat(document.getElementById('prev').value);
+    const curr = parseFloat(document.getElementById('curr').value);
+
+    if (isNaN(prev) || isNaN(curr) || prev < 0 || curr < 0) {
+      alert('الرجاء إدخال قراءات صحيحة');
+      return;
+    }
+
+    if (curr < prev) {
+      document.getElementById('errorMsg').style.display = 'block';
+      return;
+    }
+
+    const consumption = curr - prev;
+    const usageCost  = consumption * 0.18;        // 18 هللة = 0.18 ريال
+    const meterFee   = 5;
+    const preTax     = usageCost + meterFee;
+    const vat        = preTax * 0.15;
+    const total      = preTax + vat;
+
+    document.getElementById('r_cons').textContent    = consumption.toLocaleString('ar-SA') + ' كيلوواط';
+    document.getElementById('r_usage').textContent   = fmt(usageCost);
+    document.getElementById('r_meter').textContent   = fmt(meterFee);
+    document.getElementById('r_pretax').textContent  = fmt(preTax);
+    document.getElementById('r_vat').textContent     = fmt(vat);
+    document.getElementById('r_total').textContent   = total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+    document.getElementById('inputCard').style.display = 'none';
+    const resultEl = document.getElementById('result');
+    resultEl.style.display = 'block';
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function reset() {
+    document.getElementById('prev').value = '';
+    document.getElementById('curr').value = '';
+    document.getElementById('consumptionDisplay').innerHTML = `<span>كيلوواط</span>0`;
+    document.getElementById('errorMsg').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('inputCard').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>
